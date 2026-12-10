@@ -1,0 +1,9 @@
+# Local dotenv configuration
+.env*
+!.env.example
+
+# Build outputs
+/envdesk
+/envdesk.exe
+/dist/
+/coverage.out
