@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EnvDesk | Local Workbench</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame masthead-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">&gt;_</span>
+        <div>
+          <div class="wordmark">EnvDesk</div>
+          <div class="manufacturer">sysCodex</div>
+        </div>
+      </div>
+      <div class="masthead-tools">
+        <span class="listener"><span class="dot" aria-hidden="true"></span><code id="listener"></code></span>
+        <button class="button theme" type="button" id="theme" aria-pressed="false">
+          <span class="theme-icon" aria-hidden="true"></span> <span id="theme-label">Carbon mode</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="frame">
+    <div class="workbench-heading">
+      <h1>Environment workbench</h1>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Workbench views">
+      <button type="button" role="tab" id="audit-tab" aria-controls="audit-panel" aria-selected="true">Environment audit</button>
+      <button type="button" role="tab" id="hook-tab" aria-controls="hook-panel" aria-selected="false" tabindex="-1">
+        Webhook catcher <span id="hook-tab-count" class="tab-count" hidden></span>
+      </button>
+    </div>
+
+    <section id="audit-panel" class="view" role="tabpanel" aria-labelledby="audit-tab">
+      <form class="panel target-panel" id="directory-form">
+        <label for="directory">Project directory</label>
+        <div class="control-row">
+          <input id="directory" type="text" autocomplete="off" spellcheck="false" aria-describedby="audit-feedback" placeholder="Enter a local directory path" required>
+          <button class="button primary" type="submit" id="scan">Scan directory</button>
+        </div>
+        <p class="feedback" id="audit-feedback" role="status" hidden></p>
+      </form>
+
+      <div class="metrics" aria-label="Scan summary">
+        <div class="panel metric"><span>Environment files</span><strong id="file-count">—</strong></div>
+        <div class="panel metric"><span>Unique keys</span><strong id="key-count">—</strong></div>
+        <div class="panel metric"><span>Drift entries</span><strong id="drift-count">—</strong></div>
+      </div>
+
+      <div class="panel exposure" id="exposure" hidden></div>
+
+      <section class="panel matrix-panel" aria-labelledby="matrix-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="matrix-heading">Drift matrix</h2>
+            <p id="reference" class="panel-context" hidden></p>
+          </div>
+          <div class="panel-actions">
+            <button class="button" type="button" id="reveal" aria-pressed="false" disabled>Show values</button>
+            <button class="button primary" type="button" id="sync" disabled>Generate .env.example</button>
+          </div>
+        </div>
+        <div id="matrix" class="matrix-content">
+          <p class="empty-state">Scanning the project directory…</p>
+        </div>
+      </section>
+    </section>
+
+    <section id="hook-panel" class="view" role="tabpanel" aria-labelledby="hook-tab" hidden>
+      <section class="panel target-panel" aria-labelledby="endpoint-label">
+        <label for="endpoint" id="endpoint-label">Local webhook endpoint</label>
+        <div class="control-row">
+          <input id="endpoint" type="text" readonly spellcheck="false">
+          <button class="button" type="button" id="copy">Copy endpoint</button>
+          <button class="button primary" type="button" id="send">Send test webhook</button>
+        </div>
+        <p class="feedback" id="hook-feedback" role="status" hidden></p>
+      </section>
+
+      <div class="capture-layout">
+        <section class="panel request-panel" aria-labelledby="request-heading">
+          <div class="panel-heading">
+            <h2 id="request-heading">Captured requests</h2>
+            <span id="hook-status" class="capture-status" role="status">Connecting…</span>
+          </div>
+          <ul class="request-list" id="request-list"></ul>
+          <p class="empty-state" id="request-empty">Waiting for a webhook…</p>
+        </section>
+        <section class="panel inspector" aria-labelledby="inspector-heading">
+          <div class="panel-heading">
+            <h2 id="inspector-heading">Request inspector</h2>
+          </div>
+          <div id="inspector-body"><p class="empty-state">Select a captured request to inspect it.</p></div>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

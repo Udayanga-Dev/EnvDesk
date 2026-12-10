@@ -18,6 +18,7 @@ type directoryRequest struct {
 }
 
 func Register(mux *http.ServeMux, directory string, recorder *webhook.Recorder) {
+	registerAssets(mux)
 	mux.HandleFunc("GET /api/config", func(w http.ResponseWriter, _ *http.Request) {
 		respond(w, http.StatusOK, map[string]string{"directory": directory})
 	})
