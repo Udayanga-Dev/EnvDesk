@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+env:
+  CGO_ENABLED: '0'
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go test ./...
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Cross-build and hash binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          commit=$(git rev-parse HEAD)
+          for target in windows/amd64 darwin/arm64 darwin/amd64 linux/amd64; do
+            os=${target%/*}
+            arch=${target#*/}
+            suffix=''
+            if [[ "$os" == 'windows' ]]; then
+              suffix='.exe'
+            fi
+            GOOS="$os" GOARCH="$arch" go build -trimpath \
+              -ldflags "-s -w -X main.version=$RELEASE_TAG -X main.commit=$commit" \
+              -o "dist/envdesk-$os-$arch$suffix" .
+          done
+          cd dist
+          sha256sum envdesk-windows-amd64.exe envdesk-darwin-arm64 envdesk-darwin-amd64 envdesk-linux-amd64 > SHA256SUMS.txt
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$RELEASE_TAG" --verify-tag --generate-notes dist/envdesk-* dist/SHA256SUMS.txt
