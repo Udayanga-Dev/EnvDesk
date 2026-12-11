@@ -65,3 +65,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$RELEASE_TAG" --verify-tag --generate-notes dist/envdesk-* dist/SHA256SUMS.txt
+
+  notify-syscodex:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Notify SysCodex Web of the published release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.SYSCODEX_SYNC_TOKEN }}
+        run: |
+          : "${GH_TOKEN:?Configure SYSCODEX_SYNC_TOKEN with write access to SysCodex-Web contents}"
+          actor=$(gh api user --jq .login)
+          if [[ "$actor" != Udayanga-Dev ]]; then
+            echo "::error::SYSCODEX_SYNC_TOKEN must authenticate as Udayanga-Dev."
+            exit 1
+          fi
+          gh api --method POST repos/Udayanga-Dev/SysCodex-Web/dispatches \
+            -f event_type=tool-published \
+            -f "client_payload[repo]=$GITHUB_REPOSITORY" \
+            -f "client_payload[tag]=$GITHUB_REF_NAME"
