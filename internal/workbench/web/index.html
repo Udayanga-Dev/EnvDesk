@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EnvDesk | Local Workbench</title>
+  <title>EnvDesk — Local Workbench</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
@@ -11,59 +11,77 @@
   <header class="masthead">
     <div class="frame masthead-inner">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">&gt;_</span>
-        <div>
-          <div class="wordmark">EnvDesk</div>
-          <div class="manufacturer">sysCodex</div>
-        </div>
+        <span class="brand-lockup" aria-label="EnvDesk">
+          <span class="brand-part">ENV</span><span class="brand-part">DESK</span>
+        </span>
+        <span class="brand-by">by SysCodex</span>
       </div>
       <div class="masthead-tools">
-        <span class="listener"><span class="dot" aria-hidden="true"></span><code id="listener"></code></span>
+        <code class="listener" id="listener"></code>
         <button class="button theme" type="button" id="theme" aria-pressed="false">
-          <span class="theme-icon" aria-hidden="true"></span> <span id="theme-label">Carbon mode</span>
+          <span class="theme-icon" aria-hidden="true"></span>
+          <span id="theme-label">Carbon dark</span>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="frame">
-    <div class="workbench-heading">
-      <h1>Environment workbench</h1>
-    </div>
-    <div class="tabs" role="tablist" aria-label="Workbench views">
-      <button type="button" role="tab" id="audit-tab" aria-controls="audit-panel" aria-selected="true">Environment audit</button>
-      <button type="button" role="tab" id="hook-tab" aria-controls="hook-panel" aria-selected="false" tabindex="-1">
-        Webhook catcher <span id="hook-tab-count" class="tab-count" hidden></span>
-      </button>
+  <main class="frame workbench">
+    <h1 class="sr-only">EnvDesk workbench</h1>
+
+    <div class="toolbar-row">
+      <div class="tabs" role="tablist" aria-label="Workbench views">
+        <button type="button" role="tab" id="audit-tab" aria-controls="audit-panel" aria-selected="true">Environment audit</button>
+        <button type="button" role="tab" id="hook-tab" aria-controls="hook-panel" aria-selected="false" tabindex="-1">
+          Webhook catcher <span id="hook-tab-count" class="tab-count" hidden></span>
+        </button>
+      </div>
     </div>
 
     <section id="audit-panel" class="view" role="tabpanel" aria-labelledby="audit-tab">
-      <form class="panel target-panel" id="directory-form">
-        <label for="directory">Project directory</label>
-        <div class="control-row">
-          <input id="directory" type="text" autocomplete="off" spellcheck="false" aria-describedby="audit-feedback" placeholder="Enter a local directory path" required>
-          <button class="button primary" type="submit" id="scan">Scan directory</button>
+      <form class="panel" id="directory-form">
+        <div class="panel-heading compact">
+          <label class="panel-label" for="directory">Project directory</label>
         </div>
-        <p class="feedback" id="audit-feedback" role="status" hidden></p>
+        <div class="panel-body target-body">
+          <div class="control-row">
+            <input id="directory" type="text" autocomplete="off" spellcheck="false" aria-describedby="audit-feedback" placeholder="Enter a local directory path" required>
+            <button class="button primary" type="submit" id="scan">Scan directory</button>
+          </div>
+          <p class="feedback" id="audit-feedback" role="status" hidden></p>
+        </div>
       </form>
 
-      <div class="metrics" aria-label="Scan summary">
-        <div class="panel metric"><span>Environment files</span><strong id="file-count">—</strong></div>
-        <div class="panel metric"><span>Unique keys</span><strong id="key-count">—</strong></div>
-        <div class="panel metric"><span>Drift entries</span><strong id="drift-count">—</strong></div>
+      <div class="telemetry-strip" role="region" aria-label="Scan summary">
+        <div class="telemetry-cell">
+          <span class="telemetry-label">ENV FILES</span>
+          <strong class="telemetry-value" id="file-count">—</strong>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-label">UNIQUE KEYS</span>
+          <strong class="telemetry-value" id="key-count">—</strong>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-label">DRIFT ENTRIES</span>
+          <strong class="telemetry-value" id="drift-count">—</strong>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-label">FINDINGS</span>
+          <strong class="telemetry-value" id="findings-count">—</strong>
+        </div>
       </div>
 
       <div class="panel exposure" id="exposure" hidden></div>
 
       <section class="panel matrix-panel" aria-labelledby="matrix-heading">
         <div class="panel-heading">
-          <div>
+          <div class="panel-title-group">
             <h2 id="matrix-heading">Drift matrix</h2>
             <p id="reference" class="panel-context" hidden></p>
           </div>
           <div class="panel-actions">
             <button class="button" type="button" id="reveal" aria-pressed="false" disabled>Show values</button>
-            <button class="button primary" type="button" id="sync" disabled>Generate .env.example</button>
+            <button class="button" type="button" id="sync" disabled>Generate .env.example</button>
           </div>
         </div>
         <div id="matrix" class="matrix-content">
@@ -73,14 +91,18 @@
     </section>
 
     <section id="hook-panel" class="view" role="tabpanel" aria-labelledby="hook-tab" hidden>
-      <section class="panel target-panel" aria-labelledby="endpoint-label">
-        <label for="endpoint" id="endpoint-label">Local webhook endpoint</label>
-        <div class="control-row">
-          <input id="endpoint" type="text" readonly spellcheck="false">
-          <button class="button" type="button" id="copy">Copy endpoint</button>
-          <button class="button primary" type="button" id="send">Send test webhook</button>
+      <section class="panel" aria-labelledby="endpoint-label">
+        <div class="panel-heading compact">
+          <label class="panel-label" for="endpoint" id="endpoint-label">Local webhook endpoint</label>
         </div>
-        <p class="feedback" id="hook-feedback" role="status" hidden></p>
+        <div class="panel-body target-body">
+          <div class="control-row">
+            <input id="endpoint" type="text" readonly spellcheck="false">
+            <button class="button" type="button" id="copy">Copy endpoint</button>
+            <button class="button mono-primary" type="button" id="send">Send test webhook</button>
+          </div>
+          <p class="feedback" id="hook-feedback" role="status" hidden></p>
+        </div>
       </section>
 
       <div class="capture-layout">

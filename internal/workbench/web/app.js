@@ -45,7 +45,7 @@ async function api(path, input) {
 function setTheme(carbon) {
   document.documentElement.dataset.theme = carbon ? "carbon" : "aluminum";
   byID("theme").setAttribute("aria-pressed", String(carbon));
-  byID("theme-label").textContent = carbon ? "Aluminum mode" : "Carbon mode";
+  byID("theme-label").textContent = carbon ? "Aluminum light" : "Carbon dark";
 }
 
 try {
@@ -110,13 +110,19 @@ function signalDot() {
   return node;
 }
 
+function liveDot() {
+  const node = element("span", "dot");
+  node.setAttribute("aria-hidden", "true");
+  return node;
+}
+
 function renderExposure(findings) {
   const target = byID("exposure");
   const expanded = target.querySelector("details")?.open;
   target.replaceChildren();
   target.hidden = false;
   if (!findings.length) {
-    target.append(element("p", "exposure-heading", "No exposure findings"));
+    target.append(element("p", "exposure-heading neutral", "No exposure findings"));
     return;
   }
 
@@ -195,6 +201,7 @@ function showReport(report, visible) {
   byID("file-count").textContent = report.files.length;
   byID("key-count").textContent = report.rows.length;
   byID("drift-count").textContent = report.drift.length;
+  byID("findings-count").textContent = report.findings.length;
   renderExposure(report.findings);
   renderMatrix(report);
   updateControls();
@@ -304,13 +311,20 @@ function renderCaptureList(captures) {
   byID("hook-tab-count").hidden = captures.length === 0;
 }
 
+function setHookStatus(text, isLive) {
+  const statusEl = byID("hook-status");
+  if (statusEl.dataset.label === text) return;
+  statusEl.dataset.label = text;
+  statusEl.replaceChildren(isLive ? liveDot() : signalDot(), text);
+}
+
 async function refreshCaptures() {
   const refresh = ++state.refresh;
   try {
     const captures = await api("/api/requests");
     if (refresh !== state.refresh) return;
     const status = captures.length ? ("Live · " + captures.length + " in memory") : "Live";
-    if (byID("hook-status").textContent !== status) byID("hook-status").textContent = status;
+    setHookStatus(status, true);
     if (captures[0]?.id === state.captures[0]?.id && captures.length === state.captures.length) return;
     if (state.selectedID !== null && !captures.some((capture) => capture.id === state.selectedID)) {
       state.selectedID = null;
@@ -319,7 +333,7 @@ async function refreshCaptures() {
     state.captures = captures;
     renderCaptureList(captures);
   } catch {
-    if (refresh === state.refresh) byID("hook-status").textContent = "Connection lost · retrying";
+    if (refresh === state.refresh) setHookStatus("Connection lost · retrying", false);
   }
 }
 
