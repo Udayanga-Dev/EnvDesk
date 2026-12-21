@@ -169,3 +169,35 @@ func TestSyncPreservesCommentsAndRemovesValues(t *testing.T) {
 		t.Fatal("failed sync changed the example")
 	}
 }
+
+func TestAuditSkipsUnignoredEnvFindingOutsideRepoWithNoEnvFiles(t *testing.T) {
+	nonRepo := t.TempDir()
+	report, err := Audit(nonRepo, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Findings) != 0 {
+		t.Fatalf("expected no findings for empty non-repo dir, got %v", report.Findings)
+	}
+
+	writeFixtures(t, nonRepo, map[string]string{".env.example": "PORT=3000\n"})
+	report, err = Audit(nonRepo, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Findings) != 0 {
+		t.Fatalf("expected no findings for non-repo dir with only .env.example, got %v", report.Findings)
+	}
+
+	repo := t.TempDir()
+	if err := os.Mkdir(filepath.Join(repo, ".git"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	report, err = Audit(repo, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Findings) != 1 || report.Findings[0].Code != "unignored-env" || report.Findings[0].File != ".env" {
+		t.Fatalf("expected unignored-env finding for .env in git repo, got %v", report.Findings)
+	}
+}

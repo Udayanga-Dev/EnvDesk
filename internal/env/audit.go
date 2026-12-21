@@ -83,7 +83,7 @@ func Audit(directory string, includeValues bool) (Report, error) {
 		_, exists := values[name]
 		ignored[name] = ignore.matches(name)
 		report.Ignore = append(report.Ignore, IgnoreStatus{File: name, Exists: exists, Ignored: ignored[name]})
-		if !ignored[name] && name != ".env.example" && (exists || name == ".env") {
+		if !ignored[name] && name != ".env.example" && (exists || (name == ".env" && ignore.inRepo)) {
 			report.Findings = append(report.Findings, Finding{Code: "unignored-env", Severity: "CRITICAL", File: name})
 		}
 	}

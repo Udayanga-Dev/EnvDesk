@@ -18,6 +18,7 @@ type ignoreRule struct {
 }
 
 type ignorePolicy struct {
+	inRepo        bool
 	parentIgnored bool
 	directory     []string
 	rules         []ignoreRule
@@ -25,10 +26,12 @@ type ignorePolicy struct {
 
 func readIgnorePolicy(dir string) (ignorePolicy, error) {
 	root := dir
+	inRepo := false
 	for candidate := dir; ; candidate = filepath.Dir(candidate) {
 		_, err := os.Lstat(filepath.Join(candidate, ".git"))
 		if err == nil {
 			root = candidate
+			inRepo = true
 			break
 		}
 		if !os.IsNotExist(err) {
@@ -42,7 +45,7 @@ func readIgnorePolicy(dir string) (ignorePolicy, error) {
 	if err != nil {
 		return ignorePolicy{}, err
 	}
-	policy := ignorePolicy{}
+	policy := ignorePolicy{inRepo: inRepo}
 	if relative != "." {
 		policy.directory = strings.Split(filepath.ToSlash(relative), "/")
 	}
