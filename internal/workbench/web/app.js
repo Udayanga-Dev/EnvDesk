@@ -93,6 +93,7 @@ tabs.forEach((tab, index) => {
 
 function updateControls() {
   byID("scan").disabled = state.busy;
+  byID("browse").disabled = state.busy;
   reveal.disabled = state.busy || !state.report?.rows.some((row) => row.cells.some((cell) => cell.status === "PRESENT"));
   generate.disabled = state.busy || !state.report?.files.includes(".env");
   reveal.setAttribute("aria-pressed", String(state.revealing));
@@ -431,6 +432,260 @@ async function initializeAudit() {
     byID("matrix").replaceChildren(element("p", "empty-state", "Enter a readable local project directory to begin."));
   }
 }
+
+/* Directory Browser Modal */
+const browseState = {
+  open: false,
+  loading: false,
+  currentPath: "",
+  parentPath: "",
+  roots: [],
+  homeDir: "",
+  cwd: "",
+  directories: [],
+  selectedPath: "",
+  requestSeq: 0,
+};
+
+const browseModal = byID("browse-modal");
+const browseRoots = byID("browse-roots");
+const browseUp = byID("browse-up");
+const browseHome = byID("browse-home");
+const browseCwd = byID("browse-cwd");
+const browseCurrentPath = byID("browse-current-path");
+const browseFilter = byID("browse-filter");
+const browseShowHidden = byID("browse-show-hidden");
+const browseFeedback = byID("browse-feedback");
+const browseList = byID("browse-list");
+const browseEmpty = byID("browse-empty");
+const browseSelection = byID("browse-selection");
+const browseOpen = byID("browse-open");
+const browseConfirm = byID("browse-confirm");
+
+async function fetchBrowse(path, showHidden) {
+  const params = new URLSearchParams();
+  if (path) params.set("path", path);
+  if (showHidden) params.set("showHidden", "true");
+  const response = await fetch("/api/browse?" + params.toString(), {
+    headers: { "X-EnvDesk-Request": "1" },
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || ("HTTP " + response.status));
+  return result;
+}
+
+function visibleBrowseDirectories() {
+  const query = browseFilter.value.trim().toLowerCase();
+  if (!query) return browseState.directories;
+  return browseState.directories.filter((entry) => entry.name.toLowerCase().includes(query));
+}
+
+function updateBrowseFooter() {
+  const target = browseState.selectedPath || browseState.currentPath;
+  browseOpen.disabled = !browseState.selectedPath || browseState.loading;
+  browseConfirm.disabled = !target || browseState.loading;
+  if (browseState.selectedPath) {
+    const selected = browseState.directories.find((entry) => entry.path === browseState.selectedPath);
+    browseSelection.textContent = selected ? ("Selected: " + selected.name) : browseState.selectedPath;
+    browseSelection.title = browseState.selectedPath;
+  } else if (browseState.currentPath) {
+    browseSelection.textContent = "Current folder";
+    browseSelection.title = browseState.currentPath;
+  } else {
+    browseSelection.textContent = "";
+    browseSelection.title = "";
+  }
+}
+
+function renderBrowseRoots() {
+  const fragment = document.createDocumentFragment();
+  const normalizedCurrent = browseState.currentPath.toLowerCase();
+  for (const root of browseState.roots) {
+    const button = element("button", "button browse-chip", root);
+    button.type = "button";
+    const normalizedRoot = root.toLowerCase();
+    if (normalizedCurrent === normalizedRoot || normalizedCurrent.startsWith(normalizedRoot)) {
+      button.classList.add("is-active");
+    }
+    button.addEventListener("click", () => loadBrowse(root));
+    fragment.append(button);
+  }
+  browseRoots.replaceChildren(fragment);
+  browseUp.disabled = !browseState.parentPath || browseState.loading;
+  browseHome.disabled = !browseState.homeDir || browseState.loading;
+  browseCwd.disabled = !browseState.cwd || browseState.loading;
+}
+
+function renderBrowseList() {
+  const items = visibleBrowseDirectories();
+  const fragment = document.createDocumentFragment();
+  for (const entry of items) {
+    const li = element("li");
+    const row = element("button", "browse-row");
+    row.type = "button";
+    row.role = "option";
+    row.dataset.path = entry.path;
+    row.setAttribute("aria-selected", String(entry.path === browseState.selectedPath));
+
+    const main = element("span", "browse-row-main");
+    main.append(
+      element("span", "browse-folder-glyph", "DIR"),
+      element("span", "browse-row-name", entry.name),
+    );
+    row.append(main);
+
+    if (entry.hasEnv || entry.hasGit) {
+      const badges = element("span", "browse-badges");
+      if (entry.hasEnv) badges.append(element("span", "browse-badge env", "ENV"));
+      if (entry.hasGit) badges.append(element("span", "browse-badge", "GIT"));
+      row.append(badges);
+    }
+
+    row.addEventListener("click", () => {
+      browseState.selectedPath = entry.path;
+      for (const node of browseList.querySelectorAll(".browse-row")) {
+        node.setAttribute("aria-selected", String(node.dataset.path === entry.path));
+      }
+      updateBrowseFooter();
+    });
+    row.addEventListener("dblclick", () => loadBrowse(entry.path));
+    li.append(row);
+    fragment.append(li);
+  }
+  browseList.replaceChildren(fragment);
+
+  if (items.length === 0) {
+    const hasFilter = browseFilter.value.trim().length > 0;
+    browseEmpty.textContent = hasFilter ? "No matching folders." : "No subdirectories in this folder.";
+    browseEmpty.hidden = false;
+  } else {
+    browseEmpty.hidden = true;
+  }
+  updateBrowseFooter();
+}
+
+async function loadBrowse(path) {
+  const seq = ++browseState.requestSeq;
+  browseState.loading = true;
+  browseState.selectedPath = "";
+  feedback(browseFeedback, "Loading folders…");
+  updateBrowseFooter();
+  browseUp.disabled = true;
+  browseHome.disabled = true;
+  browseCwd.disabled = true;
+
+  try {
+    const data = await fetchBrowse(path, browseShowHidden.checked);
+    if (seq !== browseState.requestSeq) return;
+    browseState.currentPath = data.currentPath;
+    browseState.parentPath = data.parentPath;
+    browseState.roots = Array.isArray(data.roots) ? data.roots : [];
+    browseState.homeDir = data.homeDir || "";
+    browseState.cwd = data.cwd || "";
+    browseState.directories = Array.isArray(data.directories) ? data.directories : [];
+    browseCurrentPath.textContent = data.currentPath || "—";
+    browseFilter.value = "";
+    browseState.loading = false;
+    feedback(browseFeedback, data.warning || "", Boolean(data.warning));
+    renderBrowseRoots();
+    renderBrowseList();
+    byID("browse-list-wrap").scrollTop = 0;
+  } catch (error) {
+    if (seq !== browseState.requestSeq) return;
+    browseState.loading = false;
+    feedback(browseFeedback, "Could not browse directory. " + error.message, true);
+    renderBrowseRoots();
+    updateBrowseFooter();
+  }
+}
+
+function openBrowseModal() {
+  if (state.busy) return;
+  browseState.open = true;
+  browseModal.hidden = false;
+  document.body.classList.add("modal-open");
+  const startPath = directory.value.trim() || state.report?.directory || "";
+  browseFilter.focus();
+  loadBrowse(startPath);
+}
+
+function closeBrowseModal() {
+  if (!browseState.open) return;
+  browseState.open = false;
+  browseModal.hidden = true;
+  document.body.classList.remove("modal-open");
+  byID("browse").focus();
+}
+
+function confirmBrowseSelection() {
+  const target = browseState.selectedPath || browseState.currentPath;
+  if (!target) return;
+  closeBrowseModal();
+  directory.value = target;
+  scan(target);
+}
+
+byID("browse").addEventListener("click", openBrowseModal);
+byID("browse-close").addEventListener("click", closeBrowseModal);
+byID("browse-cancel").addEventListener("click", closeBrowseModal);
+byID("browse-confirm").addEventListener("click", confirmBrowseSelection);
+browseOpen.addEventListener("click", () => {
+  if (browseState.selectedPath) loadBrowse(browseState.selectedPath);
+});
+browseUp.addEventListener("click", () => {
+  if (browseState.parentPath) loadBrowse(browseState.parentPath);
+});
+browseHome.addEventListener("click", () => {
+  if (browseState.homeDir) loadBrowse(browseState.homeDir);
+});
+browseCwd.addEventListener("click", () => {
+  if (browseState.cwd) loadBrowse(browseState.cwd);
+});
+browseFilter.addEventListener("input", () => {
+  const visible = visibleBrowseDirectories();
+  if (browseState.selectedPath && !visible.some((entry) => entry.path === browseState.selectedPath)) {
+    browseState.selectedPath = "";
+  }
+  renderBrowseList();
+});
+browseShowHidden.addEventListener("change", () => {
+  loadBrowse(browseState.currentPath);
+});
+browseModal.addEventListener("click", (event) => {
+  if (event.target === browseModal) closeBrowseModal();
+});
+document.addEventListener("keydown", (event) => {
+  if (!browseState.open) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeBrowseModal();
+    return;
+  }
+  if (event.key === "Enter" && browseState.selectedPath && document.activeElement !== browseFilter) {
+    const target = event.target;
+    if (target.closest && target.closest(".browse-row")) {
+      event.preventDefault();
+      loadBrowse(browseState.selectedPath);
+    }
+    return;
+  }
+  if ((event.key === "ArrowDown" || event.key === "ArrowUp") && browseList.children.length > 0) {
+    const rows = Array.from(browseList.querySelectorAll(".browse-row"));
+    if (!rows.length) return;
+    if (document.activeElement !== browseFilter && !browseList.contains(document.activeElement)) return;
+    event.preventDefault();
+    const currentIndex = rows.findIndex((row) => row.dataset.path === browseState.selectedPath);
+    const nextIndex = event.key === "ArrowDown"
+      ? (currentIndex < 0 ? 0 : Math.min(rows.length - 1, currentIndex + 1))
+      : (currentIndex <= 0 ? 0 : currentIndex - 1);
+    const nextRow = rows[nextIndex];
+    browseState.selectedPath = nextRow.dataset.path;
+    rows.forEach((row) => row.setAttribute("aria-selected", String(row === nextRow)));
+    nextRow.focus({ preventScroll: false });
+    nextRow.scrollIntoView({ block: "nearest" });
+    updateBrowseFooter();
+  }
+});
 
 async function pollCaptures() {
   await refreshCaptures();

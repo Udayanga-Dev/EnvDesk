@@ -22,6 +22,7 @@ func Register(mux *http.ServeMux, directory string, recorder *webhook.Recorder) 
 	mux.HandleFunc("GET /api/config", func(w http.ResponseWriter, _ *http.Request) {
 		respond(w, http.StatusOK, map[string]string{"directory": directory})
 	})
+	mux.HandleFunc("GET /api/browse", handleBrowse(directory))
 	mux.HandleFunc("POST /api/audit", func(w http.ResponseWriter, r *http.Request) {
 		input, err := readDirectory(w, r, directory)
 		if err != nil {

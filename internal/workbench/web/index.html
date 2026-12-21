@@ -46,6 +46,7 @@
         <div class="panel-body target-body">
           <div class="control-row">
             <input id="directory" type="text" autocomplete="off" spellcheck="false" aria-describedby="audit-feedback" placeholder="Enter a local directory path" required>
+            <button class="button" type="button" id="browse">Select directory</button>
             <button class="button primary" type="submit" id="scan">Scan directory</button>
           </div>
           <p class="feedback" id="audit-feedback" role="status" hidden></p>
@@ -123,5 +124,49 @@
       </div>
     </section>
   </main>
+  <div class="modal-backdrop" id="browse-modal" role="dialog" aria-modal="true" aria-labelledby="browse-title" hidden>
+    <div class="modal" role="document">
+      <div class="modal-header">
+        <h2 id="browse-title">Select directory</h2>
+        <button class="button modal-close" type="button" id="browse-close" aria-label="Close directory browser">Close</button>
+      </div>
+
+      <div class="browse-nav" aria-label="Quick navigation">
+        <button class="button browse-chip" type="button" id="browse-up" title="Go to parent directory">↑ Up</button>
+        <div class="browse-roots" id="browse-roots"></div>
+        <button class="button browse-chip" type="button" id="browse-home">Home</button>
+        <button class="button browse-chip" type="button" id="browse-cwd">Current</button>
+      </div>
+
+      <div class="browse-path-bar">
+        <span class="browse-path-label">PATH</span>
+        <code class="browse-path" id="browse-current-path">—</code>
+      </div>
+
+      <div class="browse-tools">
+        <input class="browse-filter" id="browse-filter" type="search" autocomplete="off" spellcheck="false" placeholder="Filter folders…" aria-label="Filter folders">
+        <label class="browse-toggle" for="browse-show-hidden">
+          <input type="checkbox" id="browse-show-hidden">
+          <span>Show hidden</span>
+        </label>
+      </div>
+
+      <p class="browse-feedback" id="browse-feedback" role="status" hidden></p>
+
+      <div class="browse-list-wrap" id="browse-list-wrap">
+        <ul class="browse-list" id="browse-list" role="listbox" aria-label="Subdirectories"></ul>
+        <p class="empty-state browse-empty" id="browse-empty" hidden></p>
+      </div>
+
+      <div class="modal-footer">
+        <span class="browse-selection" id="browse-selection"></span>
+        <div class="modal-footer-actions">
+          <button class="button" type="button" id="browse-open" disabled>Open</button>
+          <button class="button" type="button" id="browse-cancel">Cancel</button>
+          <button class="button primary" type="button" id="browse-confirm">Scan this folder</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
