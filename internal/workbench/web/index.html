@@ -18,9 +18,13 @@
       </div>
       <div class="masthead-tools">
         <code class="listener" id="listener"></code>
-        <button class="button theme" type="button" id="theme" aria-pressed="false">
+        <button class="button theme theme-toggle-btn" type="button" id="theme" aria-pressed="false" title="Switch to Carbon dark theme" aria-label="Switch to Carbon dark theme">
           <span class="theme-icon" aria-hidden="true"></span>
-          <span id="theme-label">Carbon dark</span>
+          <span class="theme-toggle-stack">
+            <span id="theme-label" class="theme-toggle-label">Carbon dark</span>
+            <span class="theme-toggle-sizer" aria-hidden="true">Carbon dark</span>
+            <span class="theme-toggle-sizer" aria-hidden="true">Aluminum light</span>
+          </span>
         </button>
       </div>
     </div>

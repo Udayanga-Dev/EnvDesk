@@ -43,9 +43,19 @@ async function api(path, input) {
 }
 
 function setTheme(carbon) {
+  const label = carbon ? "Aluminum light" : "Carbon dark";
+  const hint = carbon ? "Switch to Aluminum light theme" : "Switch to Carbon dark theme";
   document.documentElement.dataset.theme = carbon ? "carbon" : "aluminum";
-  byID("theme").setAttribute("aria-pressed", String(carbon));
-  byID("theme-label").textContent = carbon ? "Aluminum light" : "Carbon dark";
+  const themeBtn = byID("theme");
+  const themeLabel = byID("theme-label");
+  if (themeLabel) {
+    themeLabel.textContent = label;
+  } else {
+    themeBtn.textContent = label;
+  }
+  themeBtn.setAttribute("aria-pressed", String(carbon));
+  themeBtn.setAttribute("title", hint);
+  themeBtn.setAttribute("aria-label", hint);
 }
 
 try {

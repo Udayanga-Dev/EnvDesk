@@ -21,6 +21,7 @@
 
 html {
   font-size: 16px;
+  scrollbar-gutter: stable;
 }
 
 :root[data-theme="carbon"] {
@@ -112,12 +113,14 @@ h1 {
 .brand,
 .masthead-tools {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 12px;
 }
 
 .brand-lockup {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: stretch;
   background: var(--lockup-bg);
   color: var(--lockup-ink);
@@ -142,12 +145,16 @@ h1 {
   color: var(--muted);
   font: 500 14px/1 var(--mono);
   letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
 .listener {
   color: var(--muted);
   font: 13.5px/1 var(--mono);
   font-variant-numeric: tabular-nums;
+  min-width: 15ch;
+  text-align: right;
+  white-space: nowrap;
 }
 
 /* Controls & Buttons */
@@ -204,11 +211,40 @@ h1 {
   background: var(--active);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+}
+
 .theme {
   min-height: 38px;
   padding: 6px 14px;
   font-size: 13.5px;
   font-weight: 550;
+  white-space: nowrap;
+}
+
+.theme-toggle-btn { white-space: nowrap; }
+.theme-toggle-stack {
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+}
+.theme-toggle-label,
+.theme-toggle-sizer {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.theme-toggle-label {
+  justify-self: stretch;
+  text-align: center;
+}
+.theme-toggle-sizer {
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .theme-icon {
